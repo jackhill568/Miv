@@ -1,0 +1,38 @@
+[
+  {
+    "arguments": [
+      "/usr/bin/gcc",
+      "-Wall",
+      "-Wextra",
+      "-std=c99",
+      "-Iinclude",
+      "-Ivendor/linmath",
+      "-Ivendor/stb",
+      "-c",
+      "-o",
+      "build/helpers.o",
+      "src/helpers.c"
+    ],
+    "directory": "/home/ja/Dev/miv",
+    "file": "/home/ja/Dev/miv/src/helpers.c",
+    "output": "/home/ja/Dev/miv/build/helpers.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/gcc",
+      "-Wall",
+      "-Wextra",
+      "-std=c99",
+      "-Iinclude",
+      "-Ivendor/linmath",
+      "-Ivendor/stb",
+      "-c",
+      "-o",
+      "build/main.o",
+      "src/main.c"
+    ],
+    "directory": "/home/ja/Dev/miv",
+    "file": "/home/ja/Dev/miv/src/main.c",
+    "output": "/home/ja/Dev/miv/build/main.o"
+  }
+]
