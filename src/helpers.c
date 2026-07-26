@@ -1,6 +1,13 @@
 #include "helpers.h"
+#include "fileHandler.h"
+#include <GLFW/glfw3.h>
+#include <window.h>
 #include <stdio.h>
 #include <stdlib.h>
+
+#define MAX_ZOOM 100
+
+int zoom = 2;
 
 void mat4x4_translate_vec3(mat4x4 M, vec3 v) {
     mat4x4_translate(M, v[0], v[1], v[2]);
@@ -15,46 +22,43 @@ void vec3_set(float* M, float* T) {
     M[2] = T[2];
 }
 
-int *read_pbm_section(const char *filename,int sx, int sy, int ex, int ey) {
+unsigned char *read_pbm_section(int start_x, int start_y) {
 	
+  int sec_w, sec_h;	
+  glfwGetWindowSize(get_window(), &sec_w, &sec_h);
 
-  FILE *f = fopen(filename, "r");
+  FILE *f = get_file();
   if (!f) {
-	printf("ERROR READING FILE between: %d,%d -> %d,%d\n", sx, sy, ex, ey);
+	printf("ERROR READING FILE between: %d,%d -> %d,%d\n", start_x, start_y, start_x + sec_w, start_y + sec_h);
     return NULL;
   }
+
+  fseek(f, 0, 0);
 
   while (fgetc(f) != '\n');
   int image_width, image_height;
   fscanf(f, "%d %d", &image_width, &image_height);
   while (fgetc(f) != '\n');
-
   int offset = ftell(f);
-  int size = (ex - sx) * (ey - sy); // account for whitespaces in the file
-  int *buffer = malloc( size + 1); // dont want the whitespaces
+
+  unsigned char *buffer = (unsigned char *)malloc( (sec_h * sec_w) * sizeof(unsigned char));
+
   if (!buffer) {
-    fclose(f);
-	printf("Malloc ERROR READING FILE between: %d,%d -> %d,%d\n", sx, sy, ex, ey);
+	printf("Malloc ERROR READING FILE between: %d,%d -> %d,%d\n", start_x, start_y, start_x + sec_w, start_y + sec_h);
     return NULL;
   }
-  char c = fgetc(f);
-  if (c == ' ') {
-	  fgetc(f);
-  }
 
-
-  int sec_h = ey - sy;
-  int sec_w = ex - sx;
   int buffptr = 0;
   for (int row = 0; row < sec_h; row++) {
-      fseek(f, offset + ((sy + row) * image_width + sx) * 2, SEEK_SET);
+      fseek(f, offset + ((start_y + row) * image_width + start_x) * 2, SEEK_SET);
       for (int col = 0; col < sec_w; col++) {
           char c = fgetc(f);
-          fgetc(f);  
+		  if (col < 20 && row < 2) printf("%c ", c);
+          fgetc(f);   
           buffer[buffptr++] = (c == '1') ? 255 : 0;
+		  // fseek(f, (zoom - 1) * 2, SEEK_CUR);
       }
   }
-  fclose(f);
   return buffer;
 }
 

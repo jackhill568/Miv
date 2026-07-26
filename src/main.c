@@ -4,6 +4,8 @@
 
 #include "shader.h"
 #include "helpers.h"
+#include "window.h"
+#include "fileHandler.h"
 #include <linmath.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -16,8 +18,12 @@ bool firstMouse = true;
 float deltaTime = 0.0f;
 float lastFrame = 0.0f;
 
+char *FILE_NAME;
+
 GLuint tex;
 int x,y;
+
+#define MAX_STEP 500
 
 
 void framebuffer_size_callback(GLFWwindow* window, int width, int height) {
@@ -26,31 +32,40 @@ void framebuffer_size_callback(GLFWwindow* window, int width, int height) {
     }
 }
 
-void updatePos(GLuint tex, int sx, int sy, int ex, int ey) {
-	unsigned char *data = (unsigned char *)read_pbm_section("mandlebrot.pbm", sx, sy, ex, ey);
+void updatePos(GLuint tex, int sx, int sy) {
+	GLFWwindow *window = get_window();
+	int width, height;
+	glfwGetWindowSize(window, &width, &height);
+
+	unsigned char *data = read_pbm_section(sx, sy);
 	glBindTexture(GL_TEXTURE_2D, tex);
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RED, 800, 800, 0, GL_RED, GL_UNSIGNED_BYTE, data);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RED, width, height, 0, GL_RED, GL_UNSIGNED_BYTE, data);
 	free(data);
 }
 
 void processInput(GLFWwindow* window) {
+
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
         glfwSetWindowShouldClose(window, true);
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
-		y-=100;
-		updatePos(tex, x, y, x + 800, y + 800);
+		if (y >=MAX_STEP) y-=MAX_STEP;
+		updatePos(tex, x, y);
+		printf("x,y: %d,%d\n", x,y);
     } 
 	if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
-		x-=100;
-		updatePos(tex, x, y, x + 800, y + 800);
+		if (x>=MAX_STEP) x-=MAX_STEP;
+		updatePos(tex, x, y);
+		printf("x,y: %d,%d\n", x,y);
     } 
 	if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
-		x+=100;
-		updatePos(tex, x, y, x + 800, y + 800);
-    } 
+		if (x<80000-MAX_STEP) x+=MAX_STEP;
+		updatePos(tex, x, y);
+		printf("x,y: %d,%d\n", x,y);
+    }
 	if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) {
-		y+=100;
-		updatePos(tex, x, y, x + 800, y + 800);
+		if (y< 80000 - MAX_STEP) y+=MAX_STEP;
+		updatePos(tex, x, y);
+		printf("x,y: %d,%d\n", x,y);
     } 
     
 }
@@ -73,19 +88,11 @@ void mouse_callback(GLFWwindow* window, double xpos, double ypos) {
 
 
 int main() {
-    glfwInit();
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-    glfwWindowHint(GLFW_RESIZABLE, GL_FALSE);
+	
+	FILE_NAME = "mandlebrot.pbm";
+	init_file(FILE_NAME);
 
-    GLFWwindow* window = glfwCreateWindow(800, 600, "cheese", NULL, NULL);
-    if (window == NULL) {
-        printf("Failed to create GLFW window");
-        glfwTerminate();
-        return -1;
-    }
-    glfwMakeContextCurrent(window);
+	GLFWwindow *window = get_window();
 
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
         printf("Failed to initialize GLAD");
@@ -110,15 +117,18 @@ int main() {
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST); 
 	
-	x =0;
-	y = 0;
-
-	updatePos(tex, x, y, x + 800, y + 800);
+	x =100;
+	y = 100;
+	updatePos(tex, x, y);
 	GLuint vao;
 	glGenVertexArrays(1, &vao);
 	glBindVertexArray(vao);
-
-    while (!glfwWindowShouldClose(window)) {
+	
+	int win_width, win_height;
+	glfwGetWindowSize(window, &win_width, &win_height);
+	glUniform2f(0, (float)win_width, (float)win_height);
+	
+	while (!glfwWindowShouldClose(window)) {
         float currentFrame = glfwGetTime();
         deltaTime = currentFrame - lastFrame;
         lastFrame = currentFrame;
@@ -134,10 +144,11 @@ int main() {
 		glBindTextureUnit(0, tex);
 		glUniform1i(1, 0);
 		glDrawArrays(GL_TRIANGLES, 0, 3);
-
+		
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
+	close_file();
     glfwTerminate();
     return 0;
 }
